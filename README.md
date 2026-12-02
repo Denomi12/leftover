@@ -147,6 +147,28 @@ Nato združi deploy PR v `main`. GitHub Actions mora uspešno zaključiti vse š
 jobe. V dnevniku `Verify deployed release` preveri potrjeni različici obeh
 storitev, nato na javnem URL-ju preveri registracijo, prijavo in dodajanje živila.
 
+## Agentno programiranje
+
+Uporabljamo **Codex** z modelom **GPT-6.1-Sol**. Potrebujemo lokalni Codex CLI
+0.173.0+, Node.js 24 in nameščene odvisnosti (`pnpm install --frozen-lockfile`).
+Iz korena repozitorija zaženemo `codex` in projekt označimo kot zaupanja vreden.
+V `/hooks` pregledamo in omogočimo en formatter hook; `/mcp` prikaže `project_docs`.
+Za prvo namestitev pripetega MCP paketa `npx` potrebuje internet. Gesla in tokeni niso potrebni.
+
+- `AGENTS.md`: ukazi, struktura, konvencije in pravila varnega dela.
+- `.agents/skills/add-api-endpoint/SKILL.md`: postopek za NestJS API.
+- `.agents/skills/add-frontend-feature/SKILL.md`: postopek za SvelteKit funkcionalnost.
+- `.codex/config.toml`: omejen sandbox, MCP za dokumentacijo in formatter hook.
+- `.codex/rules/safety.rules`: prepoved nevarnih ukazov in vseh agentovih pushov.
+- `scripts/format-agent-changes.mjs`: Prettier za spremenjene izvorne datoteke po urejanju.
+- `scripts/check-agent-setup.py`: dejanski MCP klic, preverjanje sandboxa, pravil in formatterja (Python 3.11+).
+- `docs/specs/001-meal-expiry-suggestions/`: specifikacija, potrjen načrt, naloge in osnutek PR za US-10.
+- [Potek in dokazi](docs/agent-programming.md): rezultati preverjanj in ročni pregled.
+
+Pred oddajo agent izvede preverjanja iz `AGENTS.md`; vse pushe opravi uporabnik.
+Projektna pravila veljajo za lokalni CLI; full-access zastavice in nastavitve
+trenutne aplikacije jih lahko preglasijo. Učinkovite omejitve preverimo v `/status`.
+
 ## Dokumentacija
 
 - [Zasnova rešitve](docs/01-zasnova-resitve.md)

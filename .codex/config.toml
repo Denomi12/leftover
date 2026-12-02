@@ -1,0 +1,35 @@
+# Local Codex CLI 0.173.0+, launched from the repository root.
+default_permissions = "leftover"
+approval_policy = "on-request"
+
+[permissions.leftover]
+extends = ":workspace"
+
+[permissions.leftover.filesystem.":workspace_roots"]
+"**/.env" = "deny"
+"**/.env.*" = "deny"
+"**/*.pem" = "deny"
+"**/*.key" = "deny"
+"**/id_rsa*" = "deny"
+"**/id_ed25519*" = "deny"
+"**/.aws/**" = "deny"
+
+[permissions.leftover.network]
+enabled = false
+
+# Read-only access to user stories, architecture and ADRs. No credentials needed.
+[mcp_servers.project_docs]
+command = "npx"
+args = ["--yes", "@modelcontextprotocol/server-filesystem@2.4.1", "docs"]
+enabled_tools = ["read_text_file", "list_directory", "search_files"]
+startup_timeout_sec = 60
+
+# Review/trust this single hook with /hooks in a local Codex CLI session.
+[[hooks.PostToolUse]]
+matcher = "^(apply_patch|Write|Edit|Bash)$"
+
+[[hooks.PostToolUse.hooks]]
+type = "command"
+command = 'node "$(git rev-parse --show-toplevel)/scripts/format-agent-changes.mjs"'
+timeout = 20
+statusMessage = "Formatting changed source files"

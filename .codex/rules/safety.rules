@@ -1,0 +1,5 @@
+# Prefix rules apply to direct commands outside the sandbox, not arbitrary scripts.
+prefix_rule(pattern = ["git", "push"], decision = "forbidden", justification = "The user performs all pushes.", match = ["git push origin main", "git push --force"], not_match = ["git status"])
+prefix_rule(pattern = ["git", "reset", "--hard"], decision = "forbidden", justification = "Preserve the user's local work.")
+prefix_rule(pattern = ["git", "clean"], decision = "forbidden", justification = "Do not remove untracked user files.")
+prefix_rule(pattern = ["rm", ["-rf", "-fr"]], decision = "forbidden", justification = "Do not force recursive deletion.", match = ["rm -rf example", "rm -fr example"])

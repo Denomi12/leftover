@@ -7,6 +7,7 @@ export default defineConfig({
       provider: 'v8',
       reporter: ['text', 'html', 'lcov'],
       include: [
+        'src/lib/features/planned-meal/lib/meal-suggestions.ts',
         'src/lib/features/food-item/validations/food-item.ts',
         'src/lib/features/auth/validations/auth.ts',
         'src/lib/features/household/validations/household.ts',

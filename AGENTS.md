@@ -19,7 +19,8 @@
 - backend/libs/db/: entitete, podatkovni vir in migracije.
 - scripts/: priprava in preverjanje namestitve; .github/workflows/: obstoječi CI/CD.
 - .agents/skills/: ponovljiva postopka add-api-endpoint in add-frontend-feature.
-- docs/agent-programming.md: potek dela, dokazi in preostale zahteve naloge.
+- .codex/config.toml: MCP, sandbox in formatter hook; .codex/rules/: omejitve ukazov.
+- docs/agent-programming.md: potek dela, dokazi in ročni pregled.
 
 ## Ukazi (iz korena, Node.js 24 in pnpm 11.9.0)
 
@@ -54,11 +55,14 @@
 - Ko je potreben push, ustavi delo in podaj uporabniku točen ukaz; nadaljuj po njegovi potrditvi.
 - Brez izrecne potrditve ne spreminjaj backend/libs/db/migrations/, .github/workflows/,
   .env*, Dockerfile datotek, docker-compose.yml ali Railway/deploy konfiguracije.
-- Ne ustvarjaj .codex/, hookov ali nastavitev agenta in ne spreminjaj globalne konfiguracije. Uporabnik je odstranil nedelujočo konfiguracijo in zahteva preprost pristop.
-- Ne beri ali izpisuj .env, zasebnih ključev, .aws/ ali drugih poverilnic. Uporabi dokumentirano obliko .env.example.
-- MCP uporablja uporabnikovo obstoječo povezavo; poverilnic ne zapisuj v repozitorij ali dnevnik.
+- Uporabnik je naknadno odobril minimalno projektno konfiguracijo za izpolnitev naloge. Ohrani .codex/ majhen; globalne konfiguracije ne spreminjaj.
+- Ne beri ali izpisuj .env, zasebnih ključev, .aws/ ali drugih poverilnic. Obliko spremenljivk poišči v README.
+- Projektni MCP project_docs bere dokumentacijo v docs/ prek pripetega filesystem strežnika; nima poverilnic. V Codex so izpostavljena samo orodja za branje, seznam in iskanje.
 - Ne izvajaj rm -rf, git reset --hard ali drugih ukazov, ki odstranijo uporabnikovo delo.
-- To so navodila za agenta, ne tehnično uveljavljene omejitve; veljajo tudi omejitve gostiteljskega okolja.
-- Prettier zaženi izrecno po urejanju; samodejnih hookov ne dodajaj.
+- Lokalni Codex CLI 0.173.0+ uporablja profil leftover: pisanje v workspace, omrežje izklopljeno, prepoved branja projektnih .env*, *.pem, *.key in imen zasebnih SSH ključev ter .aws vsebine.
+- .codex/rules/safety.rules prepoveduje neposredne push, hard reset, git clean in rm -rf/-fr ukaze. Pravila veljajo za odločitve zunaj sandboxa; niso splošen analizator skript. Ne obidi jih prek interpretorja ali drugega orodja.
+- Projektna konfiguracija velja v zaupanja vredni lokalni CLI seji; gostiteljske nastavitve ali full-access zastavice jo lahko preglasijo. Preveri /status. Ne uporabljaj obhoda sandboxa.
+- Edini PostToolUse hook po urejanju formatira spremenjeno izvorno kodo; ne namešča odvisnosti in ne izvaja testov. Pred uporabo uporabnik v /hooks pregleda in zaupa definiciji.
+- Ponovljivo preverjanje nastavitev: `python3 scripts/check-agent-setup.py` (Python 3.11+, lokalni Codex, Node.js in nameščene odvisnosti).
 
 - Za to nalogo ne nameščaj ali uporabljaj Playwrighta; uporabnik želi obstoječe teste in ročni UI pregled.

@@ -20,6 +20,7 @@
 - [ ] Uporabnikov ročni pregled in merge.
 - [ ] Datoteka za Moodle z URL repozitorija in PR.
 
-Odprto glede zahtev naloge: konfiguracija MCP v repozitoriju, tehnične varnostne omejitve
-in avtomatski formatter hook. Uporabnik je zaradi težav prepovedal ponovno dodajanje
-`.codex/` in hookov. Teh zahtev ne označuj kot izpolnjenih.
+- [x] Minimalna konfiguracija MCP v repozitoriju in dejanski read_text_file klic.
+- [x] Preverjene tehnične omejitve sandboxa in nevarnih ukazov.
+- [x] Formatter hook in preverjanje njegovega dejanskega ukaza v začasnem repozitoriju.
+- [ ] Uporabnik v lokalnem Codex CLI pregleda in zaupa hooku prek /hooks.

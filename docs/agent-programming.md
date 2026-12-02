@@ -1,96 +1,98 @@
 # Agentno programiranje
 
-## Potek in dokazi
+## Orodje in potek
 
-- Orodje: Codex; model GPT-6.1-Sol (potrdil uporabnik iz izbirnika seje).
-- Lokalna veja: `feat/agent-programming`. Agent ni izvedel pusha.
-- GitHub MCP je v začetni seji uspešno izvedel `get_file_contents` za `Gal5elin/leftover`,
-  `.github/workflows/ci-cd.yml`, `refs/heads/main`.
-  Commit vira: `a61fc8754e33d3e84b477d2830c86ad2f3f2ff53`.
-  Pregled je potrdil jobe lint/build/test ter deploy ob pushu na main.
-- Dva vsebinska popravka uporabnika: odstranitev nedelujoče `.codex/` konfiguracije in opustitev nepotrebnega Playwright preverjanja.
-  AGENTS.md prepoveduje ponovno dodajanje nastavitev agenta in hookov. Playwright je bil odstranjen iz začasne namestitve in browser predpomnilnika; projektnih odvisnosti ni spreminjal.
-- US-10: uporabnik je načrt odobril z »ok. implement now«. Funkcionalnost in testi so implementirani z uporabo skilla `add-frontend-feature`.
+- Codex, model GPT-6.1-Sol (potrdil uporabnik iz izbirnika seje).
+- Lokalna veja `feat/agent-programming`; agent ne izvaja pushov ali mergea.
+- Uporabnik je 2026-12-02 potrdil načrt US-10 z »ok. implement now«.
+- Uporabljeni skill `add-frontend-feature` je usmeril ločitev čiste logike v
+  `meal-suggestions.ts`, uporabo obstoječega API odjemalca in UI gradnikov,
+  `$derived`, ohranitev Zod validacije in injiciranje datuma v teste.
+- Trije vsebinski uporabnikovi popravki/usmeritve: odstranitev prve nedelujoče
+  konfiguracije, opustitev nepotrebnega Playwrighta in zahteva, naj končna
+  minimalna konfiguracija vseeno izpolni zahteve naloge.
+- Ročna posega uporabnika: odstranitev prve `.codex/` mape in omogočanje polnega
+  dostopa za preverjanje pakiranja. Model je sporočil uporabnik. PR še čaka na osebni pregled.
+- AGENTS.md zaradi teh povratnih informacij zahteva majhno projektno konfiguracijo,
+  prepoveduje Playwright za to nalogo in vse pushe prepušča uporabniku.
 
-## Preprost način dela
+## Minimalna projektna konfiguracija
 
-Navodila so v `AGENTS.md`, ponovljiva postopka v `.agents/skills/`, specifikacija v `docs/specs/`.
-Formatter in preverjanja agent izvaja z izrecnimi ukazi, brez hookov.
-Ne spreminjaj uporabnikove obstoječe MCP povezave ali globalnih nastavitev.
-Varnostna pravila v AGENTS.md so navodila, ne tehnične blokade dostopa.
+`.codex/config.toml` je preverjen z lokalnim Codex CLI 0.173.0. Profil `leftover`
+dovoljuje pisanje v workspace, izključi omrežje za sandbox ukaze in zavrne branje
+projektnih `.env*`, zasebnih ključev in `.aws` vsebine. Uporabljeni so glob vzorci,
+ker je neposredna prepoved neobstoječega direktorija pri preverjanju povzročila
+napako bwrap; z glob vzorci se sandbox uspešno zažene.
 
-## Preostale zahteve in omejitve
+Pravila v `.codex/rules/safety.rules` prepovedujejo neposredne push, hard reset,
+git clean in rm -rf/-fr ukaze. Prefix pravila omejujejo izvajanje zunaj sandboxa;
+niso popoln analizator poljubnih skript. Agent jih ne sme obiti prek drugih orodij.
+Konfiguracija ne spreminja globalnih nastavitev. Gostiteljska aplikacija in izrecni
+full-access argumenti imajo lahko drugačne učinkovite omejitve; preveri `/status`.
 
-Naloga zahteva konfiguracijo MCP v repozitoriju, tehnične varnostne omejitve in,
-če jih orodje podpira, formatter/linter hook. Po uporabnikovi odstranitvi konfiguracije
-in prepovedi hookov te zahteve ostajajo neizpolnjene; uspešna uporaba MCP iz prejšnje
-seje ne dokazuje ponovljive projektne konfiguracije.
+Edini `PostToolUse` hook po `apply_patch`, `Write`, `Edit` ali `Bash` zažene
+`scripts/format-agent-changes.mjs`. Formatira samo obstoječe spremenjene izvorne
+JS/TS/Svelte/CSS datoteke, preveri pot in uporabi nameščeni Prettier. Ne namešča
+paketov, ne poganja testov in ne interpretira vsebine tool dogodka kot ukaz.
+Uporabnik mora v zaupanja vredni lokalni CLI seji definicijo pregledati in ji
+zaupati prek `/hooks`; skripta in dejanski hook ukaz sta preverjena samostojno.
+Zaupanja hooku nismo samodejno zapisovali v uporabnikove nastavitve.
 
-V končni PR dodaj dejanske rezultate preverjanj, uporabo skilla, potrjeno oznako modela,
-končno število posegov ter odkrit opis teh omejitev. Osebni pregled PR in oddajo v Moodle opravi uporabnik.
+## MCP in dokaz uporabe
 
-## Izhodiščna preverjanja
+Projektni `project_docs` uporablja pripeti
+`@modelcontextprotocol/server-filesystem@2.4.1` prek stdio, omejen na `docs/`.
+V Codex izpostavi le `read_text_file`, `list_directory` in `search_files`.
+Agent tako prek MCP dostopa do uporabniških zgodb in ADR pred odločitvami.
+Avtentikacija ni potrebna; konfiguracija ne vsebuje skrivnosti.
 
-Dne 2026-12-02 so bili izvedeni ukazi iz AGENTS.md. Dnevniki `pnpm lint`,
-`pnpm test:cov` in `pnpm build` kažejo zaključene korake obeh aplikacij.
-`pnpm package:deploy` je padel z `spawnSync git EPERM` pri branju Git SHA
-v omejenem okolju. Pakiranja zato ne označujemo kot uspešnega.
-Preverjanje je teklo z Node 26.13.1; ponovitev z različico Node 24 iz CI še čaka.
+Dne 2026-12-02 je `python3 scripts/check-agent-setup.py` prebral dejansko
+konfiguracijo prek `codex mcp get project_docs --json`, vzpostavil MCP povezavo,
+izvedel `initialize`, `tools/list` in `tools/call` → `read_text_file` za
+`docs/05-uporabniske-zgodbe.md` ter v rezultatu preveril US-10. Strežnik se je
+identificiral kot `secure-filesystem-server`. Poskus branja `package.json` zunaj
+`docs/` je bil zavrnjen. S tem je konfigurirani strežnik tudi dejansko uporabljen.
 
-Prettier preverjanje dokumentacije in `git diff --check` sta uspela.
-Frontmatter obeh skillov je bil preverjen neposredno. Priloženi validator
-`quick_validate.py` ni mogel teči, ker okolje nima modula PyYAML.
+V začetni seji je bil dodatno uporabljen GitHub MCP `get_file_contents` za
+`Gal5elin/leftover`, `.github/workflows/ci-cd.yml`, `refs/heads/main`, commit
+`a61fc8754e33d3e84b477d2830c86ad2f3f2ff53`. To je potrdilo jobe lint/build/test
+in deploy ob pushu na main. Projektni docs MCP omogoča ponovitev brez GitHub tokena.
 
-## Ponovitev pakiranja s polnim dostopom
+## Preverjanje
 
-Po spremembi dovoljenj je napaka `spawnSync git EPERM` izginila.
-Manjkajoči offline predpomnilnik smo napolnili z `pnpm fetch` v začasnem
-direktoriju s kopijo lockfile in s pripravo backend deploy paketa v `/tmp`.
-Pakiranje je nato uspelo z ukazom
-`pnpm --config.verify-deps-before-run=false package:deploy` (exit 0).
-Zastavica je obšla lokalno samodejno preverjanje odvisnosti, ki je zahtevalo
-ponovno namestitev in padlo brez TTY; ne spreminja projektne konfiguracije.
-Pripravljena sta `.artifacts/backend/backend.tar.gz` in
-`.artifacts/frontend/frontend.tar.gz` za commit
-`a61fc8754e33d3e84b477d2830c86ad2f3f2ff53`. Preverjanje je bilo z Node 26.13.1.
-Skripta, workflow, lockfile in konfiguracija agenta niso bili spremenjeni.
+- `python3 scripts/check-agent-setup.py`: realen MCP klic in zavrnitev dostopa zunaj docs;
+  Codex execpolicy zavrne push, rm -rf in hard reset, brez izvajanja teh ukazov;
+  sandbox zavrne sintetične skrivnosti in še vedno bere AGENTS.md;
+  dejanski hook ukaz formatira datoteko v začasnem Git repozitoriju in prenese odstranitev datoteke.
+- Node 24.23.0, pnpm 11.9.0: lint, test:cov, build in package:deploy so uspeli pri implementaciji.
+- 64 testov: 40 frontend, 24 backend; 18 novih. Novi modul: 100 % vrstic/stavkov/funkcij, 95,45 % vej.
+- Lokalno je uporabljena zastavica `--config.verify-deps-before-run=false` zaradi preverjanja
+  lokalne namestitve pnpm; CI workflow in pragovi pokritosti so nespremenjeni.
+- Prvo pakiranje je padlo zaradi sandbox `spawnSync git EPERM`; po omogočenem dostopu
+  in dopolnitvi offline predpomnilnika je uspelo. Začasni Node 24 je preverjen z uradnim SHA-256 seznamom.
+- Playwright ni bil uporabljen za UI preverjanje. Začasni paket in preneseni browserji so odstranjeni;
+  package.json in lockfile nista spremenjena. Obstoječe omembe Vitest browser peer dependency v lockfile niso nova odvisnost.
 
-## Implementacija in končno preverjanje
+## Ročni pregled pred združitvijo
 
-Skill `add-frontend-feature` je usmeril ločitev čiste logike v `meal-suggestions.ts`,
-uporabo obstoječega `foodItemApi` in UI gradnikov, rune `$derived`, ohranitev
-Zod validacije ter injiciranje koledarskega datuma v teste. Predlogi uporabljajo
-Europe/Ljubljana in enako razvrstitev merskih dimenzij kot backend.
-Dialog ob odprtju osveži zalogo; cleanup prepreči uporabo zastarelih odgovorov.
-
-Node 24.23.0 je bil prenesen v `/tmp` in preverjen z uradnim SHA-256 seznamom.
-S pnpm 11.9.0 so uspeli vsi štirje ukazi (exit 0):
-
-- `pnpm --config.verify-deps-before-run=false lint` (Svelte: 0 napak, 0 opozoril).
-- `pnpm --config.verify-deps-before-run=false test:cov` (40 frontend + 24 backend testov).
-- `pnpm --config.verify-deps-before-run=false build`.
-- `pnpm --config.verify-deps-before-run=false package:deploy`.
-
-Zastavica je lokalni obhod pnpm samodejne preverbe namestitve; CI konfiguracija
-ostaja nespremenjena. Novi modul ima 100 % pokritost vrstic/stavkov/funkcij
-in 95,45 % vej; obstoječi pragovi ostajajo enaki. Dodanih je 18 testnih primerov.
-Lint je med razvojem zaznal preozko izpeljan UUID tip vrstice; agent ga je
-popravil z eksplicitnim tipom `IngredientDraft[]`, brez uporabnikovega posega.
-
-Playwright ni bil uporabljen za UI preverjanje. Začasna namestitev
-`/tmp/leftover-browser` in preneseni Chromium/FFmpeg so odstranjeni.
-Obstoječe omembe `@vitest/browser-playwright` v lockfile so bile prisotne
-že v HEAD in niso novo dodana odvisnost. Lockfile in package.json so nespremenjeni.
-
-### Ročni pregled pred združitvijo
-
-- V zalogo dodaj živila z roki včeraj, danes, +3 in +4 dni ter živilo brez roka.
-  V novem obroku pričakuj samo danes in +3, največ pet, najprej najzgodnejši rok.
-- Klikni predlog: preneseta se količina in enota, predlog izgine. Zmanjšaj količino,
-  odstrani sestavino in preveri ponoven predlog. Shrani in preveri prikaz obroka.
+- Dodaj živila z roki včeraj, danes, +3 in +4 dni ter brez roka. Predlogi novega obroka
+  vključujejo samo danes do +3, največ pet, urejenih po roku.
+- Klikni predlog, preveri količino/enoto, zmanjšaj količino, odstrani sestavino in preveri ponoven predlog.
+  Shrani in preveri prikaz obroka.
 - Preveri prazno zalogo, napako API in »Poskusi znova« ter ohranitev ročnega vnosa.
 - Zapri/odpri dialog in zamenjaj gospodinjstvo: predlogi morajo pripadati trenutnemu gospodinjstvu.
-- Kot gost ne smeš ustvariti obroka; pri urejanju se predlogi ne prikazujejo.
-- Na ozkem zaslonu preveri vidnost in dosegljivost gumbov.
+- Gost ne more ustvariti obroka; pri urejanju se predlogi ne prikazujejo. Preveri tudi ozek zaslon.
 
-Ta ročni pregled še ni izveden. Prav tako še nista izvedena oddaljeni CI in osebni pregled PR.
+Ročni UI pregled, zaupanje hooku v uporabnikovi CLI seji, push, oddaljeni CI,
+osebni pregled PR in merge so uporabnikovi naslednji koraki. Po nastanku PR pripravimo
+Moodle `.txt` z dejanskima povezavama do repozitorija in PR.
+
+## Viri nastavitev
+
+- [Codex hooks in pregled zaupanja](https://learn.chatgpt.com/docs/hooks).
+- [Codex command rules in execpolicy preverjanje](https://learn.chatgpt.com/docs/agent-configuration/rules).
+- [Schema uporabljene različice Codex 0.173.0](https://github.com/openai/codex/blob/rust-v0.173.0/codex-rs/core/config.schema.json).
+
+Po dodani končni konfiguraciji so bila ponovljena vsa štiri preverjanja z Node 24.23.0
+in pnpm 11.9.0. Rezultati so shranjeni v lokalnih `/tmp/leftover-setup-*.log`;
+preverjanje konfiguracije je ponovljivo z zgoraj navedenim skriptom.

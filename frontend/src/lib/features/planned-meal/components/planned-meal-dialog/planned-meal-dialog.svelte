@@ -8,6 +8,10 @@
   import { toast } from 'svelte-sonner';
   import {
     currentDate,
+    foodItemApi,
+    formatExpiration,
+    formatQuantity,
+    type FoodItem,
     FOOD_UNIT_LABELS,
     FOOD_UNITS,
     type FoodUnit,
@@ -22,6 +26,13 @@
   import { Spinner } from '#lib/shared/ui/spinner/index.js';
   import { plannedMealApi } from '../../api/planned-meal.api.js';
   import { mapSavePlannedMealError } from '../../api/planned-meal-errors.js';
+  import {
+    addSuggestedIngredient,
+    canAddSuggestion,
+    mealSuggestions,
+    suggestionDate,
+    type IngredientDraft,
+  } from '../../lib/meal-suggestions.js';
   import { formatDay, PLANNED_MEALS_DEPENDENCY } from '../../lib/meal-plan.js';
   import {
     createPlannedMealSchema,
@@ -47,11 +58,56 @@
 
   let name = $state('');
   let date = $state<DateValue | undefined>(currentDate());
-  let ingredients = $state([newIngredient()]);
+  let ingredients = $state<IngredientDraft[]>([newIngredient()]);
   let calendarOpen = $state(false);
   let submitted = $state(false);
   let isSubmitting = $state(false);
   let formError = $state<string | null>(null);
+  let stock = $state<FoodItem[]>([]);
+  let stockLoading = $state(false);
+  let stockError = $state(false);
+  let stockRetry = $state(0);
+  let todayForSuggestions = $state(suggestionDate());
+
+  const suggestions = $derived(mealSuggestions(stock, ingredients, todayForSuggestions));
+  const canSuggest = $derived(canAddSuggestion(ingredients, PLANNED_MEAL_INGREDIENTS_MAX));
+
+  $effect(() => {
+    const active = open && !editing;
+    const id = householdId;
+    void stockRetry;
+    stock = [];
+    stockError = false;
+    stockLoading = active;
+    if (!active) return;
+
+    todayForSuggestions = suggestionDate();
+    let cancelled = false;
+    foodItemApi.list(id).then(
+      (items) => {
+        if (cancelled) return;
+        stock = items;
+        stockLoading = false;
+      },
+      () => {
+        if (cancelled) return;
+        stockError = true;
+        stockLoading = false;
+      },
+    );
+    return () => {
+      cancelled = true;
+    };
+  });
+
+  function selectSuggestion(item: FoodItem) {
+    ingredients = addSuggestedIngredient(
+      ingredients,
+      item,
+      crypto.randomUUID(),
+      PLANNED_MEAL_INGREDIENTS_MAX,
+    );
+  }
 
   const result = $derived(
     createPlannedMealSchema.safeParse({
@@ -172,6 +228,48 @@
           {/if}
         </Field.Field>
       </div>
+
+      {#if !editing}
+        {#if stockLoading}
+          <p role="status" class="text-sm text-muted-foreground">Nalagam predloge iz zaloge ...</p>
+        {:else if stockError}
+          <div class="flex flex-wrap items-center gap-2">
+            <p role="status" class="text-sm text-muted-foreground">
+              Predlogov ni bilo mogoče naložiti. Sestavine lahko vneseš ročno.
+            </p>
+            <Button type="button" variant="outline" size="sm" onclick={() => stockRetry++}>
+              Poskusi znova
+            </Button>
+          </div>
+        {:else if suggestions.length > 0}
+          <section aria-label="Predlagamo, da porabite" class="flex flex-col gap-2">
+            <h3 class="text-sm font-medium">Predlagamo, da porabite</h3>
+            <ul class="flex flex-col gap-2">
+              {#each suggestions as item (item.id)}
+                <li>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    class="h-auto w-full justify-between gap-3 whitespace-normal py-2 text-left"
+                    disabled={!canSuggest}
+                    onclick={() => selectSuggestion(item)}
+                  >
+                    <span>{item.name} · {formatQuantity(item.quantity, item.unit)}</span>
+                    <span class="shrink-0 text-xs text-muted-foreground">
+                      Rok {formatExpiration(item.expirationDate!, parseDate(todayForSuggestions))}
+                    </span>
+                  </Button>
+                </li>
+              {/each}
+            </ul>
+            {#if !canSuggest}
+              <p class="text-xs text-muted-foreground">
+                Dosežena je omejitev {PLANNED_MEAL_INGREDIENTS_MAX} sestavin.
+              </p>
+            {/if}
+          </section>
+        {/if}
+      {/if}
 
       <Field.Set>
         <Field.Legend variant="label">Sestavine *</Field.Legend>

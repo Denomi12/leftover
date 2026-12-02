@@ -147,6 +147,21 @@ Nato združi deploy PR v `main`. GitHub Actions mora uspešno zaključiti vse š
 jobe. V dnevniku `Verify deployed release` preveri potrjeni različici obeh
 storitev, nato na javnem URL-ju preveri registracijo, prijavo in dodajanje živila.
 
+## Agentno programiranje
+
+Uporabljamo **Codex**. Iz korena repozitorija zaženemo `codex`; agent prebere
+`AGENTS.md`. Uporabimo obstoječo prijavo in povezavo GitHub MCP.
+
+- `AGENTS.md`: ukazi, struktura, konvencije in pravila varnega dela.
+- `.agents/skills/add-api-endpoint/SKILL.md`: postopek za NestJS API.
+- `.agents/skills/add-frontend-feature/SKILL.md`: postopek za SvelteKit funkcionalnost.
+- `docs/specs/001-meal-expiry-suggestions/`: specifikacija, načrt in naloge za US-10.
+- [Potek in dokazi](docs/agent-programming.md): uporaba MCP, posegi in preostale zahteve.
+
+Formatter zaženemo izrecno s `pnpm exec prettier --write <poti>`.
+Projektnih hookov in `.codex/` nastavitev po uporabnikovi odstranitvi ne dodajamo.
+Pred oddajo agent izvede preverjanja iz `AGENTS.md`; vse pushe opravi uporabnik.
+
 ## Dokumentacija
 
 - [Zasnova rešitve](docs/01-zasnova-resitve.md)
